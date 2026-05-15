@@ -1,0 +1,24 @@
+{
+  "name": "電解質異常 治療支援",
+  "short_name": "電解質Rx",
+  "description": "低Na・低K・高Na・高K血症の治療提案アプリ（3%食塩水調製ガイド付き）",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1a5cb4",
+  "theme_color": "#1a5cb4",
+  "lang": "ja",
+  "icons": [
+    { "src": "icons/icon-57.png",  "sizes": "57x57",   "type": "image/png" },
+    { "src": "icons/icon-60.png",  "sizes": "60x60",   "type": "image/png" },
+    { "src": "icons/icon-72.png",  "sizes": "72x72",   "type": "image/png" },
+    { "src": "icons/icon-76.png",  "sizes": "76x76",   "type": "image/png" },
+    { "src": "icons/icon-114.png", "sizes": "114x114", "type": "image/png" },
+    { "src": "icons/icon-120.png", "sizes": "120x120", "type": "image/png" },
+    { "src": "icons/icon-144.png", "sizes": "144x144", "type": "image/png" },
+    { "src": "icons/icon-152.png", "sizes": "152x152", "type": "image/png" },
+    { "src": "icons/icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

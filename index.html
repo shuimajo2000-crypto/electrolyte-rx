@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="電解質Rx">
+<meta name="theme-color" content="#1a5cb4">
+<title>電解質異常 治療支援</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png">
+<link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+<style>
+:root {
+  --blue:#1a5cb4; --blue-light:#e8f0fb; --blue-dark:#0c3d7a;
+  --amber:#b47a00; --amber-light:#fff8e1;
+  --red:#b42020; --red-light:#fdecea;
+  --green:#1a7a3c; --green-light:#e8f5ec;
+  --gray:#5a5a5a; --gray-light:#f4f4f6; --gray-mid:#e0e0e5;
+  --text:#1a1a2e; --text2:#4a4a6a; --text3:#8888a8;
+  --white:#ffffff; --border:#d0d0e0;
+  --radius:12px; --radius-sm:8px;
+  --safe-top: env(safe-area-inset-top);
+  --safe-bottom: env(safe-area-inset-bottom);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#f0f2f8;font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Hiragino Kaku Gothic ProN',sans-serif;color:var(--text);overscroll-behavior:none}
+
+/* ── Layout ── */
+.app{display:flex;flex-direction:column;height:100%;max-width:430px;margin:0 auto;background:var(--white)}
+.topbar{background:var(--blue);color:#fff;padding:calc(var(--safe-top) + 14px) 16px 14px;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.topbar-icon{width:32px;height:32px;background:rgba(255,255,255,0.2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px}
+.topbar h1{font-size:17px;font-weight:600;letter-spacing:0.01em}
+.topbar p{font-size:11px;opacity:0.8;margin-top:1px}
+.scroll-area{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(var(--safe-bottom) + 80px)}
+
+/* ── Disease tabs ── */
+.disease-tabs{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--gray-mid);border-bottom:1px solid var(--border)}
+.dtab{padding:11px 8px;font-size:13px;font-weight:500;text-align:center;background:var(--gray-light);cursor:pointer;color:var(--text2);border:none;-webkit-appearance:none;transition:background 0.15s,color 0.15s;line-height:1.3}
+.dtab.active-blue{background:var(--blue-light);color:var(--blue)}
+.dtab.active-amber{background:var(--amber-light);color:var(--amber)}
+.dtab.active-red{background:var(--red-light);color:var(--red)}
+.dtab.active-green{background:var(--green-light);color:var(--green)}
+
+/* ── Form ── */
+.section{padding:14px 16px 0}
+.section-label{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px}
+.field{margin-bottom:12px}
+.field label{font-size:13px;color:var(--text2);display:block;margin-bottom:4px}
+.field .unit{font-size:11px;color:var(--text3);margin-left:4px}
+.field input,.field select{width:100%;padding:11px 13px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:15px;background:var(--white);color:var(--text);-webkit-appearance:none;appearance:none;font-family:inherit}
+.field select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238888a8' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
+.field input:focus,.field select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(26,92,180,0.15)}
+
+/* ── Analyze button ── */
+.btn-wrap{padding:16px}
+.btn-analyze{width:100%;padding:15px;background:var(--blue);color:#fff;border:none;border-radius:var(--radius);font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;-webkit-appearance:none;transition:opacity 0.15s}
+.btn-analyze:active{opacity:0.85}
+
+/* ── Result ── */
+.result{display:none;padding:0 16px}
+.result.show{display:block}
+.result-header{display:flex;align-items:center;gap:8px;margin-bottom:12px;padding-top:4px}
+.result-title{font-size:16px;font-weight:600;color:var(--text)}
+.sev-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600}
+.sev-mild{background:var(--green-light);color:var(--green)}
+.sev-moderate{background:var(--amber-light);color:var(--amber)}
+.sev-severe{background:var(--red-light);color:var(--red)}
+
+.card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:12px;overflow:hidden}
+.card-head{padding:10px 14px;background:var(--gray-light);font-size:12px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:0.05em;border-bottom:1px solid var(--border)}
+.calc-row{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;border-bottom:1px solid var(--gray-mid);font-size:13px}
+.calc-row:last-child{border-bottom:none}
+.calc-label{color:var(--text2)}
+.calc-val{font-weight:600;color:var(--text)}
+
+.step-row{display:flex;gap:10px;padding:10px 14px;border-bottom:1px solid var(--gray-mid);font-size:14px;line-height:1.55;align-items:flex-start}
+.step-row:last-child{border-bottom:none}
+.step-num{min-width:22px;height:22px;border-radius:50%;background:var(--blue);color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+
+.alert-box{border-radius:var(--radius-sm);padding:12px 14px;font-size:13px;line-height:1.6;margin-bottom:12px}
+.alert-warn{background:var(--amber-light);color:#7a5200;border-left:3px solid var(--amber)}
+.alert-danger{background:var(--red-light);color:#7a0000;border-left:3px solid var(--red)}
+.alert-info{background:var(--blue-light);color:var(--blue-dark);border-left:3px solid var(--blue)}
+
+.disclaimer{font-size:11px;color:var(--text3);line-height:1.6;padding:12px 0;border-top:1px solid var(--gray-mid);margin-top:4px}
+
+/* ── 3% Saline Panel ── */
+.saline-section{display:none;padding:0 16px 8px}
+.saline-section.show{display:block}
+.saline-header{display:flex;align-items:center;gap:8px;padding:14px 0 10px;border-top:1px solid var(--gray-mid);margin-top:4px}
+.saline-header-txt{font-size:15px;font-weight:600;color:var(--text)}
+.saline-badge{font-size:11px;font-weight:600;background:var(--amber-light);color:var(--amber);padding:2px 8px;border-radius:20px}
+.vol-row{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.vol-row label{font-size:13px;color:var(--text2);white-space:nowrap}
+.vol-row input[type=range]{flex:1;height:4px;-webkit-appearance:none;appearance:none;background:var(--gray-mid);border-radius:2px;outline:none}
+.vol-row input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--blue);cursor:pointer}
+.vol-val{font-size:15px;font-weight:600;color:var(--blue);min-width:55px;text-align:right}
+.method-tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.mtab{padding:7px 11px;border-radius:20px;border:1px solid var(--border);font-size:12px;font-weight:500;cursor:pointer;background:var(--white);color:var(--text2);font-family:inherit;-webkit-appearance:none;transition:all 0.15s}
+.mtab.active{background:var(--amber-light);color:var(--amber);border-color:var(--amber)}
+.method-panel{display:none}
+.method-panel.show{display:block}
+.recipe-card{background:var(--gray-light);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:10px}
+.recipe-title{font-size:13px;font-weight:600;color:var(--text2);margin-bottom:8px}
+.recipe-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--gray-mid);font-size:13px}
+.recipe-row:last-child{border-bottom:none}
+.recipe-key{color:var(--text2)}
+.recipe-val{font-weight:600;color:var(--text)}
+.recipe-val.accent{color:var(--red)}
+.saline-step{display:flex;gap:8px;padding:7px 0;font-size:13px;line-height:1.55;border-bottom:1px solid var(--gray-mid);align-items:flex-start}
+.saline-step:last-child{border-bottom:none}
+.saline-step-num{min-width:20px;height:20px;border-radius:50%;background:var(--amber-light);color:var(--amber);font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.steps-box{background:var(--white);border:1px solid var(--border);border-radius:var(--radius-sm);padding:4px 12px;margin-bottom:10px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="topbar-icon">💧</div>
+    <div>
+      <h1>電解質異常 治療支援</h1>
+      <p>Low/High Na・K 治療提案 + 3%食塩水調製ガイド</p>
+    </div>
+  </div>
+
+  <div class="disease-tabs">
+    <button class="dtab active-blue" data-d="hypoNa" onclick="selDisease(this)">低ナトリウム血症</button>
+    <button class="dtab" data-d="hypoK" onclick="selDisease(this)">低カリウム血症</button>
+    <button class="dtab" data-d="hyperNa" onclick="selDisease(this)">高ナトリウム血症</button>
+    <button class="dtab" data-d="hyperK" onclick="selDisease(this)">高カリウム血症</button>
+  </div>
+
+  <div class="scroll-area" id="scrollArea">
+    <div id="formArea"></div>
+    <div class="btn-wrap"><button class="btn-analyze" onclick="analyze()">治療方針を提案する　▶</button></div>
+
+    <div class="result" id="resultArea"></div>
+
+    <!-- 3% Saline Panel -->
+    <div class="saline-section" id="salineSection">
+      <div class="saline-header">
+        <span>🧪</span>
+        <span class="saline-header-txt">3% 食塩水 院内調製ガイド</span>
+        <span class="saline-badge">市販品がない場合</span>
+      </div>
+      <div class="vol-row">
+        <label>目標量：</label>
+        <input type="range" min="50" max="500" step="50" value="150" id="volSlider" oninput="updSaline()">
+        <span class="vol-val" id="volOut">150 mL</span>
+      </div>
+      <div class="method-tabs">
+        <button class="mtab active" data-m="a" onclick="selMethod(this)">方法A：生食＋NaCl注射液</button>
+        <button class="mtab" data-m="b" onclick="selMethod(this)">方法B：生食抜き取り</button>
+        <button class="mtab" data-m="c" onclick="selMethod(this)">方法C：蒸留水＋NaCl</button>
+      </div>
+      <div id="panelA" class="method-panel show"></div>
+      <div id="panelB" class="method-panel"></div>
+      <div id="panelC" class="method-panel"></div>
+
+      <div class="alert-box alert-warn" style="margin-top:4px">
+        ⚠️ <strong>必須確認：</strong>NaCl注射液は必ず希釈して使用。調製後は2名でダブルチェックし、ラベルに「3% NaCl ___mL・調製日時・担当者」を明記すること。
+      </div>
+      <div class="alert-box alert-danger">
+        🚫 <strong>絶対禁忌：</strong>10%・20% NaCl注射液の原液を直接静脈内投与しないこと。致死的高Na血症の原因となる。
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const D = {
+  hypoNa:{label:'低ナトリウム血症',saline:true,color:'blue',fields:[
+    {id:'na',label:'血清Na',unit:'mEq/L',type:'number',ph:'例: 122'},
+    {id:'wt',label:'体重',unit:'kg',type:'number',ph:'例: 60'},
+    {id:'osm',label:'血清浸透圧（任意）',unit:'mOsm/kg',type:'number',ph:'例: 260'},
+    {id:'una',label:'尿中Na（任意）',unit:'mEq/L',type:'number',ph:'例: 40'},
+    {id:'sym',label:'症状',unit:'',type:'sel',opts:['無症状・軽症（倦怠感、悪心）','中等症（嘔吐、頭痛、錯乱）','重症（痙攣、意識障害、昏睡）']},
+    {id:'ons',label:'発症時間',unit:'',type:'sel',opts:['急性（<48時間）','慢性（≥48時間 または 不明）']},
+    {id:'cau',label:'推定原因',unit:'',type:'sel',opts:['SIADH','心不全・肝硬変・ネフローゼ（希釈性）','嘔吐・下痢・利尿薬（Na喪失性）','原発性多飲','副腎不全','不明']},
+  ]},
+  hypoK:{label:'低カリウム血症',saline:false,color:'amber',fields:[
+    {id:'k',label:'血清K',unit:'mEq/L',type:'number',ph:'例: 2.8'},
+    {id:'wt',label:'体重',unit:'kg',type:'number',ph:'例: 60'},
+    {id:'sym',label:'症状',unit:'',type:'sel',opts:['無症状','筋力低下・倦怠感','重症筋力低下・麻痺・心電図変化']},
+    {id:'ecg',label:'心電図変化',unit:'',type:'sel',opts:['なし','軽度（U波）','高度（ST低下・不整脈）']},
+    {id:'rte',label:'投与経路',unit:'',type:'sel',opts:['経口補充可能','静脈路のみ（禁食・嚥下障害など）']},
+    {id:'cau',label:'推定原因',unit:'',type:'sel',opts:['消化管喪失（嘔吐・下痢・瘻孔）','利尿薬','原発性アルドステロン症','食事摂取不足','マグネシウム低下合併','不明']},
+  ]},
+  hyperNa:{label:'高ナトリウム血症',saline:false,color:'red',fields:[
+    {id:'na',label:'血清Na',unit:'mEq/L',type:'number',ph:'例: 155'},
+    {id:'wt',label:'体重',unit:'kg',type:'number',ph:'例: 60'},
+    {id:'ons',label:'発症時間',unit:'',type:'sel',opts:['急性（<48時間）','慢性（≥48時間 または 不明）']},
+    {id:'cau',label:'推定原因',unit:'',type:'sel',opts:['水分摂取不足・発熱・発汗','尿崩症（中枢性）','尿崩症（腎性）','高張液過剰投与','不明']},
+    {id:'con',label:'意識レベル',unit:'',type:'sel',opts:['清明','傾眠・錯乱','昏睡']},
+    {id:'rte',label:'補正経路',unit:'',type:'sel',opts:['経口・経腸（可能）','静脈のみ']},
+  ]},
+  hyperK:{label:'高カリウム血症',saline:false,color:'green',fields:[
+    {id:'k',label:'血清K',unit:'mEq/L',type:'number',ph:'例: 6.5'},
+    {id:'wt',label:'体重',unit:'kg',type:'number',ph:'例: 60'},
+    {id:'ecg',label:'心電図変化',unit:'',type:'sel',opts:['なし','テント状T波','PR延長・QRS幅広化','正弦波・心室細動リスク']},
+    {id:'sym',label:'症状',unit:'',type:'sel',opts:['無症状','筋力低下・感覚異常','麻痺・心停止リスク']},
+    {id:'kdn',label:'腎機能',unit:'',type:'sel',opts:['正常〜軽度低下','中等度低下（eGFR 15-44）','高度低下・透析患者']},
+    {id:'cau',label:'推定原因',unit:'',type:'sel',opts:['腎排泄低下（CKD・AKI）','ACE阻害薬・ARB・K保持性利尿薬','代謝性アシドーシス','組織崩壊（横紋筋融解・溶血）','食事・輸血','不明']},
+  ]},
+};
+
+let cur='hypoNa', curM='a';
+const colorMap={blue:'active-blue',amber:'active-amber',red:'active-red',green:'active-green'};
+
+function selDisease(el){
+  document.querySelectorAll('.dtab').forEach(t=>t.className='dtab');
+  el.classList.add(colorMap[D[el.dataset.d].color]);
+  cur=el.dataset.d;
+  renderForm();
+  document.getElementById('resultArea').className='result';
+  document.getElementById('salineSection').className='saline-section';
+}
+
+function renderForm(){
+  const d=D[cur];
+  let h='<div class="section"><div class="section-label">患者データ入力</div>';
+  d.fields.forEach(f=>{
+    h+=`<div class="field"><label>${f.label}<span class="unit">${f.unit}</span></label>`;
+    if(f.type==='number') h+=`<input type="number" id="${f.id}" placeholder="${f.ph}" inputmode="decimal">`;
+    else{h+=`<select id="${f.id}">`;f.opts.forEach(o=>h+=`<option>${o}</option>`);h+=`</select>`;}
+    h+=`</div>`;
+  });
+  h+='</div>';
+  document.getElementById('formArea').innerHTML=h;
+}
+
+function gv(id){const e=document.getElementById(id);return e?e.value:'';}
+function gn(id){return parseFloat(document.getElementById(id)?.value)||null;}
+
+function analyze(){
+  let r='';
+  if(cur==='hypoNa') r=doHypoNa();
+  else if(cur==='hypoK') r=doHypoK();
+  else if(cur==='hyperNa') r=doHyperNa();
+  else r=doHyperK();
+  const ra=document.getElementById('resultArea');
+  ra.innerHTML=r; ra.className='result show';
+  const ss=document.getElementById('salineSection');
+  if(D[cur].saline){ss.className='saline-section show';updSaline();}
+  else ss.className='saline-section';
+  setTimeout(()=>ra.scrollIntoView({behavior:'smooth',block:'start'}),100);
+}
+
+function badge(sev){
+  const m={mild:'sev-mild',moderate:'sev-moderate',severe:'sev-severe'};
+  const l={mild:'軽症',moderate:'中等症',severe:'重症'};
+  return `<span class="sev-badge ${m[sev]}">${l[sev]}</span>`;
+}
+
+function buildRes(title,sev,calcItems,steps,warns){
+  let h=`<div class="result-header">${badge(sev)}<span class="result-title">${title}</span></div>`;
+  if(calcItems.length){
+    h+=`<div class="card"><div class="card-head">📊 計算値・パラメータ</div>`;
+    calcItems.forEach(c=>h+=`<div class="calc-row"><span class="calc-label">${c.l}</span><span class="calc-val">${c.v}</span></div>`);
+    h+=`</div>`;
+  }
+  h+=`<div class="card"><div class="card-head">📋 推奨治療方針</div>`;
+  steps.forEach((s,i)=>h+=`<div class="step-row"><span class="step-num">${i+1}</span><span>${s}</span></div>`);
+  h+=`</div>`;
+  warns.forEach(w=>h+=`<div class="alert-box ${w.cls}">${w.txt}</div>`);
+  h+=`<p class="disclaimer">※ 本アプリは参考情報の提供を目的としています。実際の治療は患者の全身状態・合併症・施設環境を総合して担当医が判断してください。薬剤投与量は必ず添付文書・ガイドラインを確認してください。</p>`;
+  return h;
+}
+
+function doHypoNa(){
+  const na=gn('na')||130, wt=gn('wt')||60;
+  const sym=gv('sym'),ons=gv('ons'),cau=gv('cau');
+  let sev=na>=130?'mild':na>=125?'moderate':'severe';
+  if(sym.includes('痙攣')||sym.includes('昏睡')) sev='severe';
+  else if(sym.includes('嘔吐')||sym.includes('錯乱')) sev='moderate';
+  const tgt=Math.min(na<120?na+10:na+8,140);
+  const def=((tgt-na)*wt*0.6).toFixed(0);
+  const rate=ons.includes('急性')?'1〜2 mEq/L/時（最大10 mEq/L/24h）':'0.5〜1 mEq/L/時（最大10 mEq/L/24h厳守）';
+  let steps=[];
+  if(sev==='severe'){
+    steps=['3%食塩水 150 mL を20分かけて急速投与。症状改善まで最大3回繰り返す（市販品がない場合は下記「3%食塩水調製ガイド」参照）',
+      `目標：最初の1〜2時間で 3〜5 mEq/L 上昇、その後 ${rate}`,
+      'ICU管理・持続心電図モニタリング・時間尿量測定を開始',
+      'SIADH疑いは水分制限（500〜1000 mL/日）を追加',
+      `推定Na欠乏量：約 ${def} mEq（0.9%生食 ${(def/154*1000).toFixed(0)} mL相当）`,
+      '浸透圧性脱髄症候群（ODS）予防：補正速度厳格管理。低K・低栄養患者は特に注意'];
+  } else if(sev==='moderate'){
+    steps=['原因治療を最優先（心不全→利尿薬、SIADH→水分制限）',
+      `生理食塩水（0.9% NaCl）で緩徐補正：目標 ${rate}`,
+      `推定Na欠乏量：約 ${def} mEq`,
+      cau.includes('SIADH')?'トルバプタン 15 mg/日（バソプレシンV2受容体拮抗薬、院内管理開始）':'フロセミド＋食塩補充（心不全・肝硬変の希釈性低Na）',
+      '水分制限：1000〜1500 mL/日',
+      '24時間ごとに血清Na・尿Na・尿浸透圧を再評価'];
+  } else {
+    steps=['水分制限のみで改善することが多い（1000〜1500 mL/日）',
+      '原因薬剤（チアジド系など）の中止・変更を検討',
+      '食事指導：食塩・タンパク質の適度な摂取',
+      '外来でのNa値モニタリング（1〜2週間後）',
+      '電解質異常の原因検索（甲状腺・副腎機能）'];
+  }
+  const warns=[];
+  if(ons.includes('慢性')) warns.push({cls:'alert-warn',txt:'⚠️ <strong>慢性低Na血症：</strong>急速補正は浸透圧性脱髄症候群（ODS）の危険があります。24時間で10 mEq/L、48時間で18 mEq/L を超えないよう厳格管理してください。'});
+  return buildRes('低ナトリウム血症',sev,[{l:'現在の血清Na',v:na+' mEq/L'},{l:'目標Na（初期）',v:tgt+' mEq/L'},{l:'推定Na欠乏',v:def+' mEq'},{l:'補正速度上限',v:rate}],steps,warns);
+}
+
+function doHypoK(){
+  const k=gn('k')||3.0, wt=gn('wt')||60;
+  const ecg=gv('ecg'),rte=gv('rte'),cau=gv('cau');
+  let sev=k>=3.0?'mild':k>=2.5?'moderate':'severe';
+  if(ecg.includes('ST低下')||ecg.includes('不整脈')) sev='severe';
+  else if(ecg.includes('U波')&&k<3.0) sev='moderate';
+  const kd=((3.5-k)*200*wt/70).toFixed(0);
+  let steps=[];
+  if(sev==='severe'||rte.includes('静脈')){
+    steps=[`KCl静脈内投与：末梢ライン最大10 mEq/時、中心静脈20〜40 mEq/時`,
+      '必ず希釈投与（KCl原液の直接静注は絶対禁忌）',
+      '持続心電図モニタリング必須',
+      `目標K：${sev==='severe'?'≥3.0 mEq/L（緊急）→ 3.5 mEq/L（維持）':'3.5 mEq/L'}`,
+      cau.includes('マグネシウム')?'Mg補正を先行または同時実施（低MgではKは補正されにくい）':'低Mgの合併を検索',
+      `推定K欠乏量：約 ${kd} mEq`,
+      '2〜4時間ごとに血清K・心電図を再評価'];
+  } else {
+    steps=[`塩化カリウム（KCl）経口補充：40〜100 mEq/日（分2〜3）`,
+      '食事指導：バナナ・芋類・アボカド・豆類などK豊富食品を摂取',
+      `推定K欠乏量：約 ${kd} mEq`,
+      cau.includes('利尿薬')?'K保持性利尿薬（スピロノラクトン）への変更を検討':'原因の除去・治療',
+      '低Mg合併例はMg補正なしにKが補正されにくい',
+      '1〜3日後に血清Kを再測定'];
+  }
+  const warns=[];
+  if(k<2.5) warns.push({cls:'alert-warn',txt:`⚠️ <strong>重篤な低K血症（K=${k} mEq/L）：</strong>致死性不整脈のリスクがあります。心電図モニタリング下でICU/HCU管理を検討してください。`});
+  return buildRes('低カリウム血症',sev,[{l:'血清K',v:k+' mEq/L'},{l:'推定K欠乏',v:kd+' mEq'},{l:'目標K',v:'3.5〜5.0 mEq/L'},{l:'投与経路',v:rte.includes('静脈')?'静脈内':'経口'}],steps,warns);
+}
+
+function doHyperNa(){
+  const na=gn('na')||152, wt=gn('wt')||60;
+  const ons=gv('ons'),cau=gv('cau'),con=gv('con'),rte=gv('rte');
+  let sev=na<=150?'mild':na<=160?'moderate':'severe';
+  if(con.includes('昏睡')) sev='severe';
+  else if(con.includes('錯乱')) sev='moderate';
+  const tbw=wt*0.6, fwd=(tbw*(na/140-1)).toFixed(1);
+  const rate=ons.includes('急性')?1.0:0.5;
+  const hrs=((na-145)/rate).toFixed(0);
+  let steps=[];
+  if(sev==='severe'){
+    steps=['5%ブドウ糖液（D5W）または0.45% NaCl で自由水補充',
+      `目標Na低下速度：${ons.includes('急性')?'1〜2 mEq/L/時':'0.5 mEq/L/時'}`,
+      `推定自由水不足量：${fwd} L → 約 ${hrs} 時間かけて補正`,
+      'ICU/HCU管理、時間尿量・尿浸透圧モニタリング',
+      cau.includes('中枢性')?'デスモプレシン（DDAVP）0.1〜0.4 μg 静注または点鼻（中枢性尿崩症）':cau.includes('腎性')?'サイアザイド系利尿薬＋低塩・低タンパク食（腎性尿崩症）':'補液による自由水補充を継続',
+      '2〜4時間ごとに血清Na・尿浸透圧を測定し補正速度を調整'];
+  } else if(sev==='moderate'){
+    steps=[rte.includes('経口')?'経口または経管での水分負荷（水・低張液）を優先':'0.45% NaCl または D5W 点滴',
+      `推定自由水不足量：${fwd} L`,
+      `目標補正速度：${ons.includes('急性')?'1 mEq/L/時（最大12 mEq/L/24h）':'0.5 mEq/L/時（12 mEq/L/24h超えない）'}`,
+      '原因に応じた治療を並行して行う',
+      '6〜8時間ごとに血清Naを再評価'];
+  } else {
+    steps=['経口水分摂取を促進（2〜3 L/日）',
+      '原因薬剤（ループ利尿薬・リチウムなど）の見直し',
+      '低塩食・低タンパク食の指導',
+      '外来でのNaモニタリング（1〜2週間後）'];
+  }
+  const warns=[];
+  if(na>160) warns.push({cls:'alert-warn',txt:`⚠️ <strong>高度高Na血症（Na=${na} mEq/L）：</strong>脳萎縮・硬膜下出血のリスクがあります。急速補正も脳浮腫を起こすため、補正速度の厳格管理が必要です。`});
+  return buildRes('高ナトリウム血症',sev,[{l:'血清Na',v:na+' mEq/L'},{l:'自由水不足量',v:fwd+' L'},{l:'推定補正時間',v:hrs+' 時間'},{l:'目標Na',v:'135〜145 mEq/L'}],steps,warns);
+}
+
+function doHyperK(){
+  const k=gn('k')||5.8;
+  const ecg=gv('ecg'),kdn=gv('kdn');
+  let sev=k<6.0?'mild':k<6.5?'moderate':'severe';
+  if(ecg.includes('正弦波')||ecg.includes('QRS')) sev='severe';
+  else if(ecg.includes('PR延長')||k>=6.5) sev='moderate';
+  let steps=[];
+  if(sev==='severe'){
+    steps=['【緊急】グルコン酸カルシウム 1 g（10 mL）を2〜3分かけて静注（心筋保護、5〜10分で効果）',
+      'GI療法：50%ブドウ糖液 50 mL＋速効型インスリン 10単位 静注（K細胞内移行、20〜30分で効果）',
+      '炭酸水素ナトリウム（7%メイロン）50 mL静注（代謝性アシドーシス合併例）',
+      kdn.includes('透析')?'緊急透析の手配（最も確実なK除去法）':'ポリスチレンスルホン酸カルシウム（カリメート）30 g＋ループ利尿薬（腎機能残存例）',
+      '持続心電図モニタリング・除細動器の準備',
+      '原因薬剤（ACE阻害薬・ARB・K保持利尿薬）の即座中止',
+      '1〜2時間後に血清K再測定'];
+  } else if(sev==='moderate'){
+    steps=['グルコン酸カルシウム静注（ECG変化がある場合は必須）',
+      'GI療法（インスリン＋ブドウ糖）でKを細胞内移行',
+      'β2刺激薬（サルブタモール）吸入（補助的手段）',
+      'カリメート 30 g 内服（消化管からのK除去）',
+      kdn.includes('高度')||kdn.includes('透析')?'透析療法を考慮':'ループ利尿薬でK排泄促進',
+      'K摂取制限（1500〜2000 mg/日）',
+      '原因薬剤の中止・減量'];
+  } else {
+    steps=['食事指導：K制限（1500〜2000 mg/日）',
+      '原因薬剤の減量または中止を検討',
+      'カリメート（必要に応じて）外来での経口投与',
+      '腎機能・血清Kを1〜2週後に再確認',
+      '代謝性アシドーシスの補正'];
+  }
+  const warns=[];
+  if(ecg.includes('正弦波')) warns.push({cls:'alert-danger',txt:'🚨 <strong>致死的不整脈リスク：</strong>正弦波・QRS幅広化は心室細動の前駆所見です。グルコン酸カルシウム静注と除細動器の準備を直ちに行い、緊急透析を手配してください。'});
+  else if(ecg.includes('テント')||k>=6.0) warns.push({cls:'alert-warn',txt:`⚠️ <strong>高カリウム血症（K=${k} mEq/L）：</strong>心電図変化に注意し、定期的な心電図モニタリングが重要です。`});
+  return buildRes('高カリウム血症',sev,[{l:'血清K',v:k+' mEq/L'},{l:'心電図変化',v:ecg||'なし'},{l:'腎機能',v:kdn},{l:'目標K',v:'3.5〜5.0 mEq/L'}],steps,warns);
+}
+
+/* ── 3% Saline ── */
+function selMethod(el){
+  document.querySelectorAll('.mtab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  curM=el.dataset.m;
+  ['a','b','c'].forEach(m=>{
+    document.getElementById('panel'+m.toUpperCase()).className='method-panel'+(m===curM?' show':'');
+  });
+}
+
+function updSaline(){
+  const vol=parseInt(document.getElementById('volSlider').value);
+  document.getElementById('volOut').textContent=vol+' mL';
+  renderA(vol); renderB(vol); renderC(vol);
+}
+
+function ssteps(arr){
+  return '<div class="steps-box">'+arr.map((s,i)=>`<div class="saline-step"><span class="saline-step-num">${i+1}</span><span>${s}</span></div>`).join('')+'</div>';
+}
+
+function renderA(vol){
+  const v10=((0.03-0.009)*vol/(0.10-0.009)).toFixed(1);
+  const s10=(vol-v10).toFixed(1);
+  const v20=((0.03-0.009)*vol/(0.20-0.009)).toFixed(1);
+  const s20=(vol-v20).toFixed(1);
+  document.getElementById('panelA').innerHTML=`
+    <div class="recipe-card">
+      <div class="recipe-title">10% NaCl注射液を使用する場合</div>
+      <div class="recipe-row"><span class="recipe-key">10% NaCl注射液</span><span class="recipe-val accent">${v10} mL</span></div>
+      <div class="recipe-row"><span class="recipe-key">生理食塩液（0.9% NaCl）</span><span class="recipe-val">${s10} mL</span></div>
+      <div class="recipe-row"><span class="recipe-key">合計</span><span class="recipe-val">${vol} mL（3% NaCl）</span></div>
+    </div>
+    <div class="recipe-card">
+      <div class="recipe-title">20% NaCl注射液を使用する場合</div>
+      <div class="recipe-row"><span class="recipe-key">20% NaCl注射液</span><span class="recipe-val accent">${v20} mL</span></div>
+      <div class="recipe-row"><span class="recipe-key">生理食塩液（0.9% NaCl）</span><span class="recipe-val">${s20} mL</span></div>
+      <div class="recipe-row"><span class="recipe-key">合計</span><span class="recipe-val">${vol} mL（3% NaCl）</span></div>
+    </div>
+    ${ssteps(['指定容量のシリンジまたは点滴バッグを用意する','10%（または20%）NaCl注射液を正確に計量して加える','生理食塩液で目標容量まで希釈する','よく混和し、ラベルに「3% NaCl・'+vol+'mL・調製日時・担当者」を記入','2名でダブルチェックの後に使用する'])}`;
+}
+
+function renderB(vol){
+  const pull=((0.03-0.009)*vol/(1-0.009)).toFixed(1);
+  const nacl_g=((vol*0.03)-(parseFloat(pull)*0.009)).toFixed(2);
+  document.getElementById('panelB').innerHTML=`
+    <div class="alert-box alert-info" style="margin-bottom:10px">ℹ️ NaCl注射液がない緊急時の方法です。薬剤師立会いのもと実施してください。通常病棟では非推奨。</div>
+    <div class="recipe-card">
+      <div class="recipe-title">生食バッグ抜き取り方式</div>
+      <div class="recipe-row"><span class="recipe-key">生食 ${vol} mL バッグから抜く量</span><span class="recipe-val accent">${pull} mL</span></div>
+      <div class="recipe-row"><span class="recipe-key">追加する食塩（NaCl）量</span><span class="recipe-val accent">${nacl_g} g</span></div>
+      <div class="recipe-row"><span class="recipe-key">合計</span><span class="recipe-val">${vol} mL（3% NaCl 目標）</span></div>
+    </div>
+    ${ssteps(['生理食塩液バッグから '+pull+' mL をシリンジで抜き取る','計算量の食塩（NaCl、日局）を加える','バッグを転倒混和し均一に溶解させる','ラベルを記入し薬剤師・看護師の2名チェックを行う','この方法は緊急時のみ。可能な限り方法Aを優先すること'])}`;
+}
+
+function renderC(vol){
+  const g=(vol*0.03).toFixed(2);
+  const nacl10_vol=(parseFloat(g)/0.1).toFixed(1);
+  const water_vol=(vol-parseFloat(nacl10_vol)).toFixed(1);
+  document.getElementById('panelC').innerHTML=`
+    <div class="recipe-card">
+      <div class="recipe-title">注射用水＋NaCl注射液（シンプル法）</div>
+      <div class="recipe-row"><span class="recipe-key">10% NaCl注射液</span><span class="recipe-val accent">${nacl10_vol} mL</span></div>
+      <div class="recipe-row"><span class="recipe-key">注射用蒸留水</span><span class="recipe-val">${water_vol} mL</span></div>
+      <div class="recipe-row"><span class="recipe-key">合計</span><span class="recipe-val">${vol} mL（3% NaCl）</span></div>
+      <div class="recipe-row"><span class="recipe-key">食塩換算</span><span class="recipe-val">${g} g</span></div>
+    </div>
+    ${ssteps(['注射用蒸留水バイアルまたはバッグを用意する','10% NaCl注射液 '+nacl10_vol+' mL を正確に計量する','蒸留水に NaCl注射液を加え、合計 '+vol+' mL とする','完全に溶解・混和したことを確認する','ラベルに「3% NaCl '+vol+' mL・調製日時・担当者」を明記し2名チェック'])}`;
+}
+
+/* ── Init ── */
+renderForm();
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
